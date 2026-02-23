@@ -1,75 +1,120 @@
 # Claudian SSH
 
-> **Fork of [Claudian](https://github.com/YishenTu/claudian)** with SSH remote execution support, model cycling commands, and Meta OnDemand (OD) integration.
+> **Fork of [Claudian](https://github.com/YishenTu/claudian)** with SSH remote execution support and Meta OnDemand (OD) integration.
 
 An Obsidian plugin that embeds Claude Code as an AI collaborator in your vault. This fork adds the ability to run Claude Code on a remote host over SSH while controlling it from your local Obsidian instance.
+
+## Setup
+
+### Prerequisites
+
+- [Claude Code CLI](https://code.claude.com/docs/en/overview) installed **on the remote host**
+- Obsidian v1.8.9+ on your local machine
+- SSH access to the remote host (key-based auth or 2FA supported)
+
+### Installation
+
+1. Build the plugin:
+   ```bash
+   cd /path/to/claudian-ssh
+   npm install
+   npm run build
+   ```
+
+2. Copy the built files to your vault's plugin folder:
+   ```bash
+   cp main.js styles.css manifest.json /path/to/vault/.obsidian/plugins/claudian/
+   ```
+
+3. Enable Claudian in Obsidian: Settings > Community plugins > Enable "Claudian"
+
+### Connecting to a Remote Host
+
+1. Open Claudian settings > **Remote Execution**
+2. Enable **Remote mode**
+3. Fill in your remote host details:
+   - **Host**: hostname or IP (e.g., `142133.od.fbinfra.net`)
+   - **User**: SSH username (e.g., `svcscm`)
+   - **Remote CWD**: working directory on the remote host (e.g., `~/gdrive`)
+   - **Claude CLI path**: path to `claude` on the remote host (leave empty for auto-detection)
+   - **Extra SSH args**: additional SSH flags (optional)
+4. Click **Test & Connect**
+
+### Two-Factor Authentication (2FA)
+
+If your SSH setup requires 2FA (e.g., Meta's Duo auth), Claudian detects this automatically and shows a tunnel command. The flow:
+
+1. Click **Test & Connect** — Claudian detects 2FA is needed
+2. Copy the displayed tunnel command
+3. Run it in your terminal — complete the 2FA prompt (Duo push, etc.)
+4. Click **Test & Connect** again — Claudian multiplexes through the authenticated tunnel
+
+The tunnel persists for 1 hour (`ControlPersist=3600`). Once it expires, repeat the process.
+
+### OnDemand Discovery
+
+For Meta ODs, click **Discover OD** to auto-detect running OnDemand instances via `dev list`. Select one and it auto-fills the host/user fields.
+
+### Deploying Updates to the Remote Plugin Folder
+
+After building locally:
+```bash
+npm run build
+scp main.js styles.css manifest.json <host>:/path/to/vault/.obsidian/plugins/claudian/
+```
+
+Increment `SSH_BUILD_VERSION` in `src/features/chat/constants.ts` before building — the `ssh-vN` label in the header lets you verify the running version matches.
+
+### Enabling Fast Mode (Opus 4.6)
+
+On the remote host, add to `~/.claude/settings.json`:
+```json
+{"fastMode": true}
+```
+Then restart the Claude session (toggle remote mode off/on, or start a new conversation).
+
+---
 
 ## What's Different from Vanilla Claudian
 
 ### SSH Remote Execution
 
-Run Claude Code on a remote machine (e.g., a Meta OnDemand instance) while keeping the Obsidian UI local. The remote host handles all file operations, bash commands, and tool calls — your local machine only renders the chat interface.
+Run Claude Code on a remote machine while keeping the Obsidian UI local. The remote host handles all file operations, bash commands, and tool calls — your local machine only renders the chat.
 
-**Key components:**
+**Architecture:**
 
 | Module | File(s) | Purpose |
 |--------|---------|---------|
-| SSH args | `src/core/remote/sshArgs.ts` | Builds SSH arguments with ControlMaster multiplexing |
-| Connection manager | `src/core/remote/SshConnectionManager.ts` | Tests connections, discovers OD hosts, detects 2FA |
+| SSH args | `src/core/remote/sshArgs.ts` | SSH arguments with ControlMaster multiplexing |
+| Connection manager | `src/core/remote/SshConnectionManager.ts` | Connection testing, OD discovery, 2FA detection |
 | Custom spawn | `src/core/agent/customSpawn.ts` | Spawns Claude CLI over SSH instead of locally |
 | Remote settings | `src/core/types/settings.ts` | `remoteEnabled`, `remoteHost`, `remoteUser`, `remoteCwd`, etc. |
 | Query options | `src/core/agent/QueryOptionsBuilder.ts` | Uses remote CWD for system prompt and SDK paths |
-| UI: Settings | `src/features/settings/ui/RemoteSettingsSection.ts` | Settings panel for remote configuration |
-| UI: Connection modal | `src/features/settings/ui/RemoteConnectionModal.ts` | Test & Connect modal with OD discovery and tunnel instructions |
-| UI: Status indicator | `src/features/chat/ui/InputToolbar.ts` | Shows connection status in the toolbar |
-| UI: Build version | `src/features/chat/ClaudianView.ts` | `ssh-vN` indicator in header for version verification |
-
-**How it works:**
-
-1. You configure the remote host in Settings (or use OD discovery to auto-detect running instances)
-2. A ControlMaster SSH tunnel is established from your terminal (supports 2FA/Duo auth)
-3. Obsidian multiplexes all Claude SDK traffic through the existing SSH socket
-4. Claude Code runs on the remote host with full access to the remote filesystem
-5. All file paths in the system prompt and SDK options reference the remote CWD
+| UI: Settings | `src/features/settings/ui/RemoteSettingsSection.ts` | Remote configuration panel |
+| UI: Connection modal | `src/features/settings/ui/RemoteConnectionModal.ts` | Test & Connect with OD discovery and tunnel instructions |
+| UI: Status indicator | `src/features/chat/ui/InputToolbar.ts` | Connection status in toolbar |
 
 **ControlMaster multiplexing:**
 
 ```
 Terminal (once):  ssh -o ControlMaster=yes -o ControlPath=/tmp/claudian-ssh-%C -o ControlPersist=3600 <host>
-                  → Authenticates (including 2FA), creates socket
+                  → Authenticates (including 2FA), creates persistent socket
 
 Obsidian (many):  ssh -o ControlMaster=auto -o ControlPath=/tmp/claudian-ssh-%C <host> claude ...
                   → Multiplexes through existing socket, no re-auth needed
 ```
 
-**2FA detection:** The connection modal automatically detects two-factor auth (publickey partial success + keyboard-interactive failure) and shows a copyable tunnel command with instructions.
+### Other Additions
 
-### Model Cycling Commands
-
-Two command palette actions for quickly changing models without opening settings:
-
-- **Cycle Model Up** — moves to the next model in the list (e.g., Haiku → Sonnet → Opus)
-- **Cycle Model Down** — moves to the previous model
-
-Files: `src/core/commands/builtInCommands.ts`
-
-### Build Version Indicator
-
-An `ssh-vN` label in the header (next to "Claudian") to verify which build is running. Increment `SSH_BUILD_VERSION` in `src/features/chat/constants.ts` after each deploy to the remote plugin folder.
-
-### CSS Customizations
-
-- User message background color override
-- Thinking block font size fix
-- Remote indicator and connection modal styles
-- Tunnel instructions section in connection modal
-- Version indicator styling in header
+- **Model cycling commands**: Command palette actions to cycle through models without opening settings (`src/core/commands/builtInCommands.ts`)
+- **Build version indicator**: `ssh-vN` label in the header for verifying which build is running (`src/features/chat/constants.ts`)
+- **CSS tweaks**: User message background color, thinking block font size, remote indicator and connection modal styles
 
 ---
 
-## Vanilla Claudian README
+## Vanilla Claudian
 
-*Everything below is from the upstream Claudian project.*
+*Everything below is from the upstream [Claudian](https://github.com/YishenTu/claudian) project.*
 
 ---
 
