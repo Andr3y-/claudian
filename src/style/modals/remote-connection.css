@@ -1,0 +1,98 @@
+/* Remote connection modal */
+.claudian-remote-modal {
+  max-width: 420px;
+}
+
+.claudian-remote-modal h3 {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.claudian-remote-spinner {
+  color: var(--text-muted);
+  font-style: italic;
+  padding: 8px 0;
+}
+
+.claudian-remote-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  margin-top: 12px;
+}
+
+.claudian-remote-host-list {
+  margin-bottom: 8px;
+}
+
+.claudian-remote-host-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+.claudian-remote-host-item:hover,
+.claudian-remote-host-item.selected {
+  background-color: var(--background-modifier-hover);
+}
+
+.claudian-remote-host-name {
+  font-weight: 600;
+  font-family: var(--font-monospace);
+  font-size: 13px;
+}
+
+.claudian-remote-host-info {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claudian-remote-no-hosts {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+.claudian-remote-manual {
+  margin-bottom: 12px;
+}
+
+.claudian-remote-manual-input {
+  width: 100%;
+  padding: 6px 8px;
+  font-family: var(--font-monospace);
+  font-size: 13px;
+}
+
+.claudian-remote-status {
+  min-height: 20px;
+  font-size: 12px;
+  padding: 4px 0;
+  margin-bottom: 8px;
+}
+
+.claudian-remote-status.error {
+  color: var(--text-error);
+}
+
+.claudian-remote-status.success {
+  color: var(--text-success);
+}
+
+.claudian-remote-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.claudian-remote-disconnect-btn {
+  color: var(--text-muted);
+}

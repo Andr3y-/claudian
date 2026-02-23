@@ -1,0 +1,46 @@
+/* Remote execution indicator in the input toolbar */
+.claudian-remote-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.claudian-remote-indicator:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.claudian-remote-indicator-icon {
+  display: flex;
+  align-items: center;
+  width: 14px;
+  height: 14px;
+}
+
+.claudian-remote-indicator-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.claudian-remote-indicator.connected {
+  color: var(--text-success);
+}
+
+.claudian-remote-indicator.connected .claudian-remote-indicator-icon {
+  color: var(--text-success);
+}
+
+.claudian-remote-indicator.disconnected {
+  color: var(--text-muted);
+}
+
+.claudian-remote-indicator-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
