@@ -33,6 +33,16 @@
   align-items: center;
 }
 
+/* SSH build version indicator (right side of header) */
+.claudian-ssh-version {
+  font-size: 10px;
+  color: var(--text-faint);
+  font-family: var(--font-monospace);
+  align-self: center;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
 /* Header actions (end side - always stays at end via margin-inline-start: auto) */
 .claudian-header-actions {
   display: flex;

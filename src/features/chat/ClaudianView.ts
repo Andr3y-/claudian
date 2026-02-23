@@ -3,7 +3,7 @@ import { ItemView, Notice, setIcon } from 'obsidian';
 
 import { VIEW_TYPE_CLAUDIAN } from '../../core/types';
 import type ClaudianPlugin from '../../main';
-import { LOGO_SVG } from './constants';
+import { SSH_BUILD_VERSION, LOGO_SVG } from './constants';
 import { TabBar, TabManager, updatePlanModeUI } from './tabs';
 import type { TabData, TabId } from './tabs/types';
 
@@ -223,6 +223,9 @@ export class ClaudianView extends ItemView {
 
     // Title text (hidden in header mode when 2+ tabs)
     this.titleTextEl = this.titleSlotEl.createEl('h4', { text: 'Claudian', cls: 'claudian-title-text' });
+
+    // SSH build version (right-aligned in header)
+    header.createSpan({ text: `ssh-v${SSH_BUILD_VERSION}`, cls: 'claudian-ssh-version' });
 
     // Header actions container (for header mode - initially hidden)
     this.headerActionsEl = header.createDiv({ cls: 'claudian-header-actions claudian-header-actions-slot' });
