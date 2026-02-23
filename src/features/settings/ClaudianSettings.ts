@@ -486,6 +486,89 @@ export class ClaudianSettingTab extends PluginSettingTab {
         text.inputEl.addEventListener('blur', () => this.restartServiceForPromptChange());
       });
 
+    new Setting(containerEl).setName('Remote Execution').setHeading();
+
+    new Setting(containerEl)
+      .setName('Enable Remote Mode')
+      .setDesc('Run Claude Code on a remote host via SSH instead of locally')
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.remoteEnabled)
+          .onChange(async (value) => {
+            this.plugin.settings.remoteEnabled = value;
+            await this.plugin.saveSettings();
+            this.display(); // Re-render to show/hide remote fields
+          })
+      );
+
+    if (this.plugin.settings.remoteEnabled) {
+      new Setting(containerEl)
+        .setName('Remote Working Directory')
+        .setDesc('Working directory on the remote host')
+        .addText((text) =>
+          text
+            .setPlaceholder('~/gdrive')
+            .setValue(this.plugin.settings.remoteCwd)
+            .onChange(async (value) => {
+              this.plugin.settings.remoteCwd = value.trim();
+              await this.plugin.saveSettings();
+            })
+        );
+
+      new Setting(containerEl)
+        .setName('Remote Claude Path')
+        .setDesc('Path to Claude CLI on the remote host (default: claude)')
+        .addText((text) =>
+          text
+            .setPlaceholder('claude')
+            .setValue(this.plugin.settings.remoteClaudePath)
+            .onChange(async (value) => {
+              this.plugin.settings.remoteClaudePath = value.trim();
+              await this.plugin.saveSettings();
+            })
+        );
+
+      new Setting(containerEl)
+        .setName('SSH User')
+        .setDesc('SSH username (optional, defaults to system user)')
+        .addText((text) =>
+          text
+            .setPlaceholder('(optional)')
+            .setValue(this.plugin.settings.remoteUser)
+            .onChange(async (value) => {
+              this.plugin.settings.remoteUser = value.trim();
+              await this.plugin.saveSettings();
+            })
+        );
+
+      new Setting(containerEl)
+        .setName('Extra SSH Arguments')
+        .setDesc('Additional SSH flags (keepalive, proxy, etc.)')
+        .addText((text) => {
+          text
+            .setPlaceholder('-o ServerAliveInterval=30 -o ServerAliveCountMax=3')
+            .setValue(this.plugin.settings.remoteSshArgs)
+            .onChange(async (value) => {
+              this.plugin.settings.remoteSshArgs = value;
+              await this.plugin.saveSettings();
+            });
+          text.inputEl.style.width = '100%';
+        });
+
+      new Setting(containerEl)
+        .setName('Discovery Command')
+        .setDesc('Command to discover available remote hosts (e.g., dev list)')
+        .addText((text) =>
+          text
+            .setPlaceholder('dev list')
+            .setValue(this.plugin.settings.remoteDiscoveryCommand)
+            .onChange(async (value) => {
+              this.plugin.settings.remoteDiscoveryCommand = value.trim();
+              await this.plugin.saveSettings();
+            })
+        );
+    }
+
     new Setting(containerEl).setName(t('settings.environment')).setHeading();
 
     new Setting(containerEl)
