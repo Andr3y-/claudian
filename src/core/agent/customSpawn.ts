@@ -8,15 +8,14 @@
 import type { SpawnedProcess, SpawnOptions } from '@anthropic-ai/claude-agent-sdk';
 import { spawn } from 'child_process';
 
-import type { RemoteSettings } from '../types/settings';
 import { findNodeExecutable } from '../../utils/env';
-import { attachSshErrorDetector } from '../remote/SshErrorDetector';
 import { buildRemoteCommand, buildSshArgs } from '../remote/sshArgs';
+import { attachSshErrorDetector } from '../remote/SshErrorDetector';
+import type { RemoteSettings } from '../types/settings';
 
 function spawnLocal(enhancedPath: string, options: SpawnOptions): SpawnedProcess {
   let { command } = options;
   const { args, cwd, env, signal } = options;
-  const shouldPipeStderr = !!env?.DEBUG_CLAUDE_AGENT_SDK;
 
   // Resolve full path to avoid PATH lookup issues in GUI apps
   if (command === 'node') {
@@ -26,15 +25,31 @@ function spawnLocal(enhancedPath: string, options: SpawnOptions): SpawnedProcess
     }
   }
 
+  // NOTE: We do NOT pass `signal` to spawn() because Electron's Node.js
+  // version may not support AbortSignal as EventTarget (required by spawn's
+  // internal signal handling). Instead, we handle abort manually below.
+  //
+  // Always pipe stderr so startup errors (auth failures, missing config, etc.)
+  // are visible in the dev console instead of silently swallowed.
   const child = spawn(command, args, {
     cwd,
     env: env as NodeJS.ProcessEnv,
-    signal,
-    stdio: ['pipe', 'pipe', shouldPipeStderr ? 'pipe' : 'ignore'],
+    stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
   });
 
-  if (shouldPipeStderr && child.stderr && typeof child.stderr.on === 'function') {
+  // Handle abort manually: kill the process when the signal fires
+  if (signal) {
+    if (signal.aborted) {
+      child.kill();
+    } else {
+      signal.addEventListener('abort', () => {
+        child.kill();
+      }, { once: true });
+    }
+  }
+
+  if (child.stderr && typeof child.stderr.on === 'function') {
     child.stderr.on('data', () => {});
   }
 

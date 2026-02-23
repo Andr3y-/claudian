@@ -11,7 +11,7 @@ import type { RemoteSettings } from '../types/settings';
 export function shellEscape(s: string): string {
   if (s === '') return "''";
   // If the string is safe (alphanumeric, hyphens, underscores, dots, slashes, tildes), no quoting needed
-  if (/^[a-zA-Z0-9_.\/~:=-]+$/.test(s)) return s;
+  if (/^[a-zA-Z0-9_./~:=-]+$/.test(s)) return s;
   return "'" + s.replace(/'/g, "'\\''") + "'";
 }
 

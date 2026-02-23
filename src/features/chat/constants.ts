@@ -1,5 +1,5 @@
 /** Increment on each SSH-related build to verify the running version. */
-export const SSH_BUILD_VERSION = 4;
+export const SSH_BUILD_VERSION = 8;
 
 export const LOGO_SVG = {
   viewBox: '0 -.01 39.5 39.53',

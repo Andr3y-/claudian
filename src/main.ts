@@ -21,6 +21,7 @@ import type {
   SlashCommand,
   SubagentInfo,
 } from './core/types';
+import type { ClaudeModel, ThinkingBudget } from './core/types';
 import {
   DEFAULT_CLAUDE_MODELS,
   DEFAULT_SETTINGS,
@@ -29,13 +30,13 @@ import {
   getHostnameKey,
   VIEW_TYPE_CLAUDIAN,
 } from './core/types';
-import type { ClaudeModel, ThinkingBudget } from './core/types';
 import { ClaudianView } from './features/chat/ClaudianView';
 import { type InlineEditContext, InlineEditModal } from './features/inline-edit/ui/InlineEditModal';
 import { ClaudianSettingTab } from './features/settings/ClaudianSettings';
 import { setLocale } from './i18n';
 import { ClaudeCliResolver } from './utils/claudeCli';
 import { buildCursorContext } from './utils/editor';
+import { patchSetMaxListeners } from './utils/electronCompat';
 import { getCurrentModelFromEnvironment, getModelsFromEnvironment, parseEnvironmentVariables } from './utils/env';
 import { getVaultPath } from './utils/path';
 import {
@@ -61,6 +62,7 @@ export default class ClaudianPlugin extends Plugin {
   private runtimeEnvironmentVariables = '';
 
   async onload() {
+    patchSetMaxListeners();
     await this.loadSettings();
 
     this.cliResolver = new ClaudeCliResolver();

@@ -53,6 +53,16 @@ Tests mirror `src/` structure in `tests/unit/` and `tests/integration/`.
 | `.claude/sessions/*.meta.json` | Session metadata |
 | `~/.claude/projects/{vault}/*.jsonl` | SDK-native session messages |
 
+## Deploying to Obsidian
+
+After building, copy the plugin files to the Obsidian vault and reload (`Cmd+R`):
+
+```bash
+cp ~/obsidian-vault-base/.claudian-ssh/main.js ~/obsidian-vault-base/.claudian-ssh/styles.css ~/obsidian-vault-base/.claudian-ssh/manifest.json ~/obsidian-vault-base/.obsidian/plugins/claudian/
+```
+
+**Always bump `SSH_BUILD_VERSION`** in `src/features/chat/constants.ts` before building so the version is visible in the Claudian header (e.g., `ssh-v5`) and changes can be validated.
+
 ## Development Notes
 
 - **SDK-first**: Proactively use native Claude SDK features over custom implementations. If the SDK provides a capability, use it — do not reinvent it. This ensures compatibility with Claude Code.

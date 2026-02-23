@@ -3,15 +3,15 @@
  * Opened by clicking the remote indicator in the status bar.
  */
 
-import { Modal, Notice } from 'obsidian';
 import type { App } from 'obsidian';
+import { Modal, Notice } from 'obsidian';
 
+import type { DiscoveredHost } from '../../../core/remote';
 import {
   checkRemoteClaude,
   discoverHosts,
   testConnection,
 } from '../../../core/remote';
-import type { DiscoveredHost } from '../../../core/remote';
 import type { RemoteSettings } from '../../../core/types/settings';
 
 export interface RemoteConnectionCallbacks {
@@ -25,6 +25,8 @@ export class RemoteConnectionModal extends Modal {
   private discoveredHosts: DiscoveredHost[] = [];
   private selectedHost: string = '';
   private isConnecting = false;
+  private connectBtn!: HTMLButtonElement;
+  private disconnectBtn!: HTMLButtonElement;
 
   constructor(app: App, callbacks: RemoteConnectionCallbacks) {
     super(app);
@@ -34,31 +36,80 @@ export class RemoteConnectionModal extends Modal {
 
   async onOpen(): Promise<void> {
     const { contentEl } = this;
+    const settings = this.callbacks.getRemoteSettings();
     contentEl.addClass('claudian-remote-modal');
     contentEl.empty();
 
     contentEl.createEl('h3', { text: 'Connect to Remote' });
 
-    // Show spinner while discovering
-    const spinnerEl = contentEl.createDiv({ cls: 'claudian-remote-spinner' });
+    // Placeholder for OD list (filled after discovery)
+    const discoveryEl = contentEl.createDiv();
+
+    // Manual input
+    const manualEl = contentEl.createDiv({ cls: 'claudian-remote-manual' });
+    const manualLabelEl = manualEl.createDiv({ cls: 'claudian-remote-label' });
+    manualLabelEl.style.display = 'none';
+
+    const inputEl = manualEl.createEl('input', {
+      type: 'text',
+      placeholder: '12345.od',
+      cls: 'claudian-remote-manual-input',
+      value: this.selectedHost,
+    });
+    inputEl.addEventListener('input', () => {
+      this.selectedHost = inputEl.value.trim();
+    });
+
+    // Status area
+    const statusEl = contentEl.createDiv({ cls: 'claudian-remote-status' });
+
+    // Tunnel command area (hidden initially)
+    const tunnelEl = contentEl.createDiv({ cls: 'claudian-remote-tunnel' });
+    tunnelEl.style.display = 'none';
+
+    // Buttons — rendered immediately
+    const btnRow = contentEl.createDiv({ cls: 'claudian-remote-buttons' });
+
+    this.disconnectBtn = btnRow.createEl('button', {
+      text: 'Disconnect',
+      cls: 'claudian-remote-disconnect-btn',
+    });
+    this.disconnectBtn.disabled = !settings.remoteHost;
+    this.disconnectBtn.addEventListener('click', async () => {
+      await this.callbacks.onDisconnect();
+      this.close();
+    });
+
+    this.connectBtn = btnRow.createEl('button', {
+      text: 'Test & Connect',
+      cls: 'claudian-remote-connect-btn mod-cta',
+    });
+    this.connectBtn.disabled = true; // Disabled until discovery finishes
+    this.connectBtn.addEventListener('click', () => {
+      this.handleConnect(settings, statusEl, tunnelEl);
+    });
+
+    // Show spinner and discover ODs
+    const spinnerEl = discoveryEl.createDiv({ cls: 'claudian-remote-spinner' });
     spinnerEl.setText('Discovering ODs...');
 
-    const settings = this.callbacks.getRemoteSettings();
-
-    // Run discovery in background
     this.discoveredHosts = await discoverHosts(settings.remoteDiscoveryCommand);
     spinnerEl.remove();
 
-    this.renderContent();
+    // Populate OD list
+    this.renderDiscoveryResults(discoveryEl, manualLabelEl, inputEl);
+
+    // Enable connect button now that discovery is done
+    this.connectBtn.disabled = false;
   }
 
-  private renderContent(): void {
-    const { contentEl } = this;
-    const settings = this.callbacks.getRemoteSettings();
-
-    // Discovery results
+  private renderDiscoveryResults(
+    container: HTMLElement,
+    manualLabelEl: HTMLElement,
+    inputEl: HTMLInputElement,
+  ): void {
     if (this.discoveredHosts.length > 0) {
-      const listEl = contentEl.createDiv({ cls: 'claudian-remote-host-list' });
+      const listEl = container.createDiv({ cls: 'claudian-remote-host-list' });
       const labelEl = listEl.createDiv({ cls: 'claudian-remote-label' });
       labelEl.setText('Available ODs:');
 
@@ -89,113 +140,82 @@ export class RemoteConnectionModal extends Modal {
           const items = listEl.querySelectorAll('.claudian-remote-host-item');
           items.forEach(i => i.removeClass('selected'));
           itemEl.addClass('selected');
-          const manualInput = contentEl.querySelector('.claudian-remote-manual-input') as HTMLInputElement | null;
-          if (manualInput) manualInput.value = this.selectedHost;
+          inputEl.value = this.selectedHost;
         });
       }
+
+      manualLabelEl.setText('Or enter manually:');
+      manualLabelEl.style.display = '';
     } else {
-      const emptyEl = contentEl.createDiv({ cls: 'claudian-remote-no-hosts' });
+      const emptyEl = container.createDiv({ cls: 'claudian-remote-no-hosts' });
       emptyEl.setText('No ODs found. Enter hostname manually:');
     }
-
-    // Manual input
-    const manualEl = contentEl.createDiv({ cls: 'claudian-remote-manual' });
-    if (this.discoveredHosts.length > 0) {
-      manualEl.createDiv({ cls: 'claudian-remote-label' }).setText('Or enter manually:');
-    }
-
-    const inputEl = manualEl.createEl('input', {
-      type: 'text',
-      placeholder: '12345.od',
-      cls: 'claudian-remote-manual-input',
-      value: this.selectedHost,
-    });
-    inputEl.addEventListener('input', () => {
-      this.selectedHost = inputEl.value.trim();
-    });
-
-    // Status area
-    const statusEl = contentEl.createDiv({ cls: 'claudian-remote-status' });
-
-    // Tunnel command area (hidden initially)
-    const tunnelEl = contentEl.createDiv({ cls: 'claudian-remote-tunnel' });
-    tunnelEl.style.display = 'none';
-
-    // Buttons
-    const btnRow = contentEl.createDiv({ cls: 'claudian-remote-buttons' });
-
-    if (settings.remoteHost) {
-      const disconnectBtn = btnRow.createEl('button', { text: 'Disconnect', cls: 'claudian-remote-disconnect-btn' });
-      disconnectBtn.addEventListener('click', async () => {
-        await this.callbacks.onDisconnect();
-        this.close();
-      });
-    }
-
-    const connectBtn = btnRow.createEl('button', { text: 'Test & Connect', cls: 'claudian-remote-connect-btn mod-cta' });
-    connectBtn.addEventListener('click', async () => {
-      if (this.isConnecting) return;
-      if (!this.selectedHost) {
-        statusEl.setText('Enter a hostname first');
-        statusEl.addClass('error');
-        return;
-      }
-
-      this.isConnecting = true;
-      connectBtn.setText('Testing...');
-      connectBtn.setAttribute('disabled', 'true');
-      statusEl.setText('');
-      statusEl.removeClass('error');
-      statusEl.removeClass('success');
-      tunnelEl.style.display = 'none';
-      tunnelEl.empty();
-
-      const testSettings: RemoteSettings = {
-        ...settings,
-        remoteHost: this.selectedHost,
-      };
-
-      // Step 1: Test SSH
-      statusEl.setText('Testing SSH connection...');
-      const sshResult = await testConnection(testSettings);
-      if (!sshResult.ok) {
-        statusEl.setText(sshResult.message);
-        statusEl.addClass('error');
-
-        // Show tunnel setup command if 2FA is the issue
-        if (sshResult.needsTunnel && sshResult.tunnelCommand) {
-          this.renderTunnelInstructions(tunnelEl, sshResult.tunnelCommand);
-        }
-
-        connectBtn.setText('Test & Connect');
-        connectBtn.removeAttribute('disabled');
-        this.isConnecting = false;
-        return;
-      }
-
-      // Step 2: Check Claude
-      statusEl.setText('Checking Claude on remote...');
-      const claudeResult = await checkRemoteClaude(testSettings);
-      if (!claudeResult.ok) {
-        statusEl.setText(claudeResult.message);
-        statusEl.addClass('error');
-        connectBtn.setText('Test & Connect');
-        connectBtn.removeAttribute('disabled');
-        this.isConnecting = false;
-        return;
-      }
-
-      // Success
-      statusEl.setText(`Connected! ${claudeResult.message}`);
-      statusEl.addClass('success');
-      await this.callbacks.onConnect(this.selectedHost);
-
-      this.isConnecting = false;
-      setTimeout(() => this.close(), 800);
-    });
   }
 
-  /** Render tunnel setup instructions with a copyable command. */
+  private async handleConnect(
+    settings: RemoteSettings,
+    statusEl: HTMLElement,
+    tunnelEl: HTMLElement,
+  ): Promise<void> {
+    if (this.isConnecting) return;
+    if (!this.selectedHost) {
+      statusEl.setText('Enter a hostname first');
+      statusEl.addClass('error');
+      return;
+    }
+
+    this.isConnecting = true;
+    this.connectBtn.setText('Testing...');
+    this.connectBtn.disabled = true;
+    statusEl.setText('');
+    statusEl.removeClass('error');
+    statusEl.removeClass('success');
+    tunnelEl.style.display = 'none';
+    tunnelEl.empty();
+
+    const testSettings: RemoteSettings = {
+      ...settings,
+      remoteHost: this.selectedHost,
+    };
+
+    // Step 1: Test SSH
+    statusEl.setText('Testing SSH connection...');
+    const sshResult = await testConnection(testSettings);
+    if (!sshResult.ok) {
+      statusEl.setText(sshResult.message);
+      statusEl.addClass('error');
+
+      if (sshResult.needsTunnel && sshResult.tunnelCommand) {
+        this.renderTunnelInstructions(tunnelEl, sshResult.tunnelCommand);
+      }
+
+      this.connectBtn.setText('Test & Connect');
+      this.connectBtn.disabled = false;
+      this.isConnecting = false;
+      return;
+    }
+
+    // Step 2: Check Claude
+    statusEl.setText('Checking Claude on remote...');
+    const claudeResult = await checkRemoteClaude(testSettings);
+    if (!claudeResult.ok) {
+      statusEl.setText(claudeResult.message);
+      statusEl.addClass('error');
+      this.connectBtn.setText('Test & Connect');
+      this.connectBtn.disabled = false;
+      this.isConnecting = false;
+      return;
+    }
+
+    // Success
+    statusEl.setText(`Connected! ${claudeResult.message}`);
+    statusEl.addClass('success');
+    await this.callbacks.onConnect(this.selectedHost);
+
+    this.isConnecting = false;
+    setTimeout(() => this.close(), 800);
+  }
+
   private renderTunnelInstructions(container: HTMLElement, command: string): void {
     container.empty();
     container.style.display = 'block';

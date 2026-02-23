@@ -16,6 +16,8 @@ const SESSION_ERROR_PATTERNS = [
   'session not found',
   'invalid session',
   'session invalid',
+  'no conversation found',
+  'conversation not found',
   'process exited with code',
 ] as const;
 
@@ -23,6 +25,7 @@ const SESSION_ERROR_COMPOUND_PATTERNS = [
   { includes: ['session', 'expired'] },
   { includes: ['resume', 'failed'] },
   { includes: ['resume', 'error'] },
+  { includes: ['no', 'conversation', 'found'] },
 ] as const;
 
 export function isSessionExpiredError(error: unknown): boolean {
