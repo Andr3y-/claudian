@@ -141,6 +141,11 @@ const createMockMcpServerSelector = () => ({
 
 const createMockPermissionToggle = () => ({});
 
+const createMockRemoteIndicator = () => ({
+  setOnClick: jest.fn(),
+  update: jest.fn(),
+});
+
 // Shared mock instances (reset in beforeEach)
 let mockFileContextManager: ReturnType<typeof createMockFileContextManager>;
 let mockImageContextManager: ReturnType<typeof createMockImageContextManager>;
@@ -154,6 +159,7 @@ let mockContextUsageMeter: ReturnType<typeof createMockContextUsageMeter>;
 let mockExternalContextSelector: ReturnType<typeof createMockExternalContextSelector>;
 let mockMcpServerSelector: ReturnType<typeof createMockMcpServerSelector>;
 let mockPermissionToggle: ReturnType<typeof createMockPermissionToggle>;
+let mockRemoteIndicator: ReturnType<typeof createMockRemoteIndicator>;
 let mockMessageRenderer: { scrollToBottomIfNeeded: jest.Mock; setAsyncSubagentClickCallback: jest.Mock };
 let mockSelectionController: ReturnType<typeof createMockSelectionController>;
 let mockCanvasSelectionController: ReturnType<typeof createMockCanvasSelectionController>;
@@ -210,6 +216,7 @@ jest.mock('@/features/chat/ui', () => ({
     mockExternalContextSelector = createMockExternalContextSelector();
     mockMcpServerSelector = createMockMcpServerSelector();
     mockPermissionToggle = createMockPermissionToggle();
+    mockRemoteIndicator = createMockRemoteIndicator();
     return {
       modelSelector: mockModelSelector,
       thinkingBudgetSelector: mockThinkingBudgetSelector,
@@ -217,6 +224,7 @@ jest.mock('@/features/chat/ui', () => ({
       externalContextSelector: mockExternalContextSelector,
       mcpServerSelector: mockMcpServerSelector,
       permissionToggle: mockPermissionToggle,
+      remoteIndicator: mockRemoteIndicator,
     };
   }),
 }));
