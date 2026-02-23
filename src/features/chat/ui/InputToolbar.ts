@@ -888,6 +888,60 @@ export class ContextUsageMeter {
   }
 }
 
+export class RemoteIndicator {
+  private container: HTMLElement;
+  private labelEl: HTMLElement | null = null;
+  private onClickCallback: (() => void) | null = null;
+
+  constructor(parentEl: HTMLElement) {
+    this.container = parentEl.createDiv({ cls: 'claudian-remote-indicator' });
+    this.render();
+    // Initially hidden
+    this.container.style.display = 'none';
+  }
+
+  private render() {
+    this.container.empty();
+
+    const iconEl = this.container.createDiv({ cls: 'claudian-remote-indicator-icon' });
+    setIcon(iconEl, 'wifi');
+
+    this.labelEl = this.container.createSpan({ cls: 'claudian-remote-indicator-label' });
+
+    this.container.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onClickCallback?.();
+    });
+
+    this.container.setAttribute('title', 'Click to manage remote connection');
+  }
+
+  setOnClick(callback: () => void): void {
+    this.onClickCallback = callback;
+  }
+
+  update(enabled: boolean, host: string): void {
+    if (!enabled) {
+      this.container.style.display = 'none';
+      return;
+    }
+
+    this.container.style.display = 'flex';
+
+    if (host) {
+      this.container.removeClass('disconnected');
+      this.container.addClass('connected');
+      this.labelEl?.setText(host);
+      this.container.setAttribute('title', `Remote: ${host} (click to change)`);
+    } else {
+      this.container.removeClass('connected');
+      this.container.addClass('disconnected');
+      this.labelEl?.setText('Remote: --');
+      this.container.setAttribute('title', 'Click to connect to remote host');
+    }
+  }
+}
+
 export function createInputToolbar(
   parentEl: HTMLElement,
   callbacks: ToolbarCallbacks
@@ -896,6 +950,7 @@ export function createInputToolbar(
   thinkingBudgetSelector: ThinkingBudgetSelector;
   contextUsageMeter: ContextUsageMeter | null;
   externalContextSelector: ExternalContextSelector;
+  remoteIndicator: RemoteIndicator;
   mcpServerSelector: McpServerSelector;
   permissionToggle: PermissionToggle;
 } {
@@ -903,8 +958,9 @@ export function createInputToolbar(
   const thinkingBudgetSelector = new ThinkingBudgetSelector(parentEl, callbacks);
   const contextUsageMeter = new ContextUsageMeter(parentEl);
   const externalContextSelector = new ExternalContextSelector(parentEl, callbacks);
+  const remoteIndicator = new RemoteIndicator(parentEl);
   const mcpServerSelector = new McpServerSelector(parentEl);
   const permissionToggle = new PermissionToggle(parentEl, callbacks);
 
-  return { modelSelector, thinkingBudgetSelector, contextUsageMeter, externalContextSelector, mcpServerSelector, permissionToggle };
+  return { modelSelector, thinkingBudgetSelector, contextUsageMeter, externalContextSelector, remoteIndicator, mcpServerSelector, permissionToggle };
 }

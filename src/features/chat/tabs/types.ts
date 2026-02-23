@@ -25,6 +25,7 @@ import type {
   McpServerSelector,
   ModelSelector,
   PermissionToggle,
+  RemoteIndicator,
   StatusPanel,
   ThinkingBudgetSelector,
 } from '../ui';
@@ -127,6 +128,7 @@ export interface TabUIComponents {
   modelSelector: ModelSelector | null;
   thinkingBudgetSelector: ThinkingBudgetSelector | null;
   externalContextSelector: ExternalContextSelector | null;
+  remoteIndicator: RemoteIndicator | null;
   mcpServerSelector: McpServerSelector | null;
   permissionToggle: PermissionToggle | null;
   slashCommandDropdown: SlashCommandDropdown | null;

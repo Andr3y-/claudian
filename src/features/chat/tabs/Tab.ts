@@ -117,6 +117,7 @@ export function createTab(options: TabCreateOptions): TabData {
       modelSelector: null,
       thinkingBudgetSelector: null,
       externalContextSelector: null,
+      remoteIndicator: null,
       mcpServerSelector: null,
       permissionToggle: null,
       slashCommandDropdown: null,
@@ -470,6 +471,7 @@ function initializeInputToolbar(tab: TabData, plugin: ClaudianPlugin): void {
   tab.ui.thinkingBudgetSelector = toolbarComponents.thinkingBudgetSelector;
   tab.ui.contextUsageMeter = toolbarComponents.contextUsageMeter;
   tab.ui.externalContextSelector = toolbarComponents.externalContextSelector;
+  tab.ui.remoteIndicator = toolbarComponents.remoteIndicator;
   tab.ui.mcpServerSelector = toolbarComponents.mcpServerSelector;
   tab.ui.permissionToggle = toolbarComponents.permissionToggle;
 
@@ -495,6 +497,40 @@ function initializeInputToolbar(tab: TabData, plugin: ClaudianPlugin): void {
     plugin.settings.persistentExternalContextPaths = paths;
     await plugin.saveSettings();
   });
+
+  // Wire remote indicator
+  toolbarComponents.remoteIndicator.setOnClick(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { RemoteConnectionModal } = require('../../settings/ui/RemoteConnectionModal');
+    const modal = new RemoteConnectionModal(plugin.app, {
+      getRemoteSettings: () => ({
+        remoteEnabled: plugin.settings.remoteEnabled,
+        remoteHost: plugin.settings.remoteHost,
+        remoteUser: plugin.settings.remoteUser,
+        remoteCwd: plugin.settings.remoteCwd,
+        remoteClaudePath: plugin.settings.remoteClaudePath,
+        remoteSshArgs: plugin.settings.remoteSshArgs,
+        remoteDiscoveryCommand: plugin.settings.remoteDiscoveryCommand,
+      }),
+      onConnect: async (host: string) => {
+        plugin.settings.remoteHost = host;
+        await plugin.saveSettings();
+        toolbarComponents.remoteIndicator.update(plugin.settings.remoteEnabled, host);
+      },
+      onDisconnect: async () => {
+        plugin.settings.remoteHost = '';
+        await plugin.saveSettings();
+        toolbarComponents.remoteIndicator.update(plugin.settings.remoteEnabled, '');
+      },
+    });
+    modal.open();
+  });
+
+  // Set initial remote indicator state
+  toolbarComponents.remoteIndicator.update(
+    plugin.settings.remoteEnabled,
+    plugin.settings.remoteHost
+  );
 
   dom.inputWrapper.toggleClass('claudian-input-plan-mode', plugin.settings.permissionMode === 'plan');
 }
