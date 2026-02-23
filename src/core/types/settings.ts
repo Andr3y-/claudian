@@ -5,6 +5,17 @@
 import type { Locale } from '../../i18n/types';
 import type { ClaudeModel, ThinkingBudget } from './models';
 
+/** Remote execution settings for SSH-based spawning. */
+export interface RemoteSettings {
+  remoteEnabled: boolean;
+  remoteHost: string;
+  remoteUser: string;
+  remoteCwd: string;
+  remoteClaudePath: string;
+  remoteSshArgs: string;
+  remoteDiscoveryCommand: string;
+}
+
 const UNIX_BLOCKED_COMMANDS = [
   'rm -rf',
   'chmod 777',
@@ -294,6 +305,15 @@ export interface ClaudianSettings {
   enableAutoScroll: boolean;  // Enable auto-scroll during streaming (default: true)
   openInMainTab: boolean;  // Open chat panel in main editor area instead of sidebar
 
+  // Remote execution (SSH)
+  remoteEnabled: boolean;
+  remoteHost: string;
+  remoteUser: string;
+  remoteCwd: string;
+  remoteClaudePath: string;
+  remoteSshArgs: string;
+  remoteDiscoveryCommand: string;
+
   // Slash commands
   hiddenSlashCommands: string[];  // Command names to hide from dropdown (user preference)
 }
@@ -356,6 +376,15 @@ export const DEFAULT_SETTINGS: ClaudianSettings = {
   tabBarPosition: 'input',  // Default to input mode (current behavior)
   enableAutoScroll: true,  // Default to auto-scroll enabled
   openInMainTab: false,  // Default to sidebar (current behavior)
+
+  // Remote execution (SSH)
+  remoteEnabled: false,
+  remoteHost: '',
+  remoteUser: '',
+  remoteCwd: '~/gdrive',
+  remoteClaudePath: 'claude',
+  remoteSshArgs: '-o ServerAliveInterval=30 -o ServerAliveCountMax=3',
+  remoteDiscoveryCommand: 'dev list',
 
   // Slash commands
   hiddenSlashCommands: [],  // No commands hidden by default

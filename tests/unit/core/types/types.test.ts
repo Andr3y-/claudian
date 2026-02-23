@@ -121,6 +121,13 @@ describe('types.ts', () => {
         tabBarPosition: 'input',
         enableAutoScroll: true,
         openInMainTab: false,
+        remoteEnabled: false,
+        remoteHost: '',
+        remoteUser: '',
+        remoteCwd: '~/gdrive',
+        remoteClaudePath: 'claude',
+        remoteSshArgs: '',
+        remoteDiscoveryCommand: '',
         hiddenSlashCommands: [],
       };
 
@@ -160,6 +167,13 @@ describe('types.ts', () => {
         tabBarPosition: 'input',
         enableAutoScroll: true,
         openInMainTab: false,
+        remoteEnabled: false,
+        remoteHost: '',
+        remoteUser: '',
+        remoteCwd: '~/gdrive',
+        remoteClaudePath: 'claude',
+        remoteSshArgs: '',
+        remoteDiscoveryCommand: '',
         hiddenSlashCommands: [],
       };
 
@@ -199,6 +213,13 @@ describe('types.ts', () => {
         tabBarPosition: 'header',
         enableAutoScroll: false,
         openInMainTab: false,
+        remoteEnabled: false,
+        remoteHost: '',
+        remoteUser: '',
+        remoteCwd: '~/gdrive',
+        remoteClaudePath: 'claude',
+        remoteSshArgs: '',
+        remoteDiscoveryCommand: '',
         hiddenSlashCommands: [],
       };
 

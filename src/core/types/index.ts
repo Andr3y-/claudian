@@ -66,6 +66,7 @@ export {
   type PermissionRule,
   type PlatformBlockedCommands,
   type PlatformCliPaths,  // Kept for migration
+  type RemoteSettings,
   type SlashCommand,
   type TabBarPosition,
 } from './settings';
