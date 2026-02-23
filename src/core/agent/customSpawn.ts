@@ -46,7 +46,7 @@ function spawnLocal(enhancedPath: string, options: SpawnOptions): SpawnedProcess
 }
 
 function spawnRemote(remoteSettings: RemoteSettings, options: SpawnOptions): SpawnedProcess {
-  const { args, signal } = options;
+  const { args, env, signal } = options;
 
   const sshArgs = [
     ...buildSshArgs(remoteSettings),
@@ -54,10 +54,28 @@ function spawnRemote(remoteSettings: RemoteSettings, options: SpawnOptions): Spa
     buildRemoteCommand(remoteSettings, args),
   ];
 
+  // Pass through the SDK's enhanced env so SSH can find x2ssh and other
+  // tools that may not be in Obsidian's minimal GUI PATH. Also preserves
+  // SSH_AUTH_SOCK for agent-based auth after `dev connect`.
+  //
+  // NOTE: We do NOT pass `signal` to spawn() because Electron's Node.js
+  // version may not support AbortSignal as EventTarget (required by spawn's
+  // internal signal handling). Instead, we handle abort manually below.
   const child = spawn('ssh', sshArgs, {
     stdio: ['pipe', 'pipe', 'pipe'],
-    signal,
+    env: env as NodeJS.ProcessEnv | undefined,
   });
+
+  // Handle abort manually: kill the SSH process when the signal fires
+  if (signal) {
+    if (signal.aborted) {
+      child.kill();
+    } else {
+      signal.addEventListener('abort', () => {
+        child.kill();
+      }, { once: true });
+    }
+  }
 
   // Attach error detector for SSH-specific stderr monitoring
   attachSshErrorDetector(child);

@@ -893,6 +893,9 @@ export class RemoteIndicator {
   private labelEl: HTMLElement | null = null;
   private onClickCallback: (() => void) | null = null;
 
+  /** Increment this on every build to verify the running version. */
+  static readonly BUILD_VERSION = 2;
+
   constructor(parentEl: HTMLElement) {
     this.container = parentEl.createDiv({ cls: 'claudian-remote-indicator' });
     this.render();
@@ -927,17 +930,18 @@ export class RemoteIndicator {
     }
 
     this.container.style.display = 'flex';
+    const version = `v${RemoteIndicator.BUILD_VERSION}`;
 
     if (host) {
       this.container.removeClass('disconnected');
       this.container.addClass('connected');
-      this.labelEl?.setText(host);
-      this.container.setAttribute('title', `Remote: ${host} (click to change)`);
+      this.labelEl?.setText(`${host} ${version}`);
+      this.container.setAttribute('title', `Remote: ${host} (${version}) — click to change`);
     } else {
       this.container.removeClass('connected');
       this.container.addClass('disconnected');
-      this.labelEl?.setText('Remote: --');
-      this.container.setAttribute('title', 'Click to connect to remote host');
+      this.labelEl?.setText(`Remote: -- ${version}`);
+      this.container.setAttribute('title', `Click to connect to remote host (${version})`);
     }
   }
 }

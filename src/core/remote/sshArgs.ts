@@ -38,19 +38,30 @@ export function parseExtraSshArgs(argsString: string): string[] {
 /** SSH ControlMaster multiplexing arguments for connection reuse. */
 const MULTIPLEXING_ARGS = [
   '-o', 'ControlMaster=auto',
-  '-o', 'ControlPath=/tmp/claudian-ssh-%r@%h:%p',
-  '-o', 'ControlPersist=600',
+  '-o', 'ControlPath=/tmp/claudian-ssh-%C',
+  '-o', 'ControlPersist=3600',
 ];
 
 /**
  * Build the full SSH argument array from remote settings.
  * Used by both spawnRemote and SshConnectionManager for consistency.
+ *
+ * NOTE: We intentionally omit BatchMode=yes. Meta OD infrastructure uses
+ * x2ssh ProxyCommand with auth mechanisms (Duo 2FA) that are incompatible
+ * with BatchMode. After `dev connect`, x2ssh reuses cached credentials
+ * non-interactively, so BatchMode is unnecessary. We rely on timeouts
+ * instead to detect hung connections.
+ *
+ * StrictHostKeyChecking=accept-new prevents hanging on first-time host keys
+ * without silently accepting changed keys (safer than =no).
+ * RequestTTY=no ensures no PTY allocation, protecting JSON stdio integrity.
  */
 export function buildSshArgs(settings: RemoteSettings): string[] {
   const args: string[] = [
     ...MULTIPLEXING_ARGS,
     ...parseExtraSshArgs(settings.remoteSshArgs),
-    '-o', 'BatchMode=yes',
+    '-o', 'StrictHostKeyChecking=accept-new',
+    '-o', 'RequestTTY=no',
   ];
   if (settings.remoteUser) {
     args.push('-l', settings.remoteUser);

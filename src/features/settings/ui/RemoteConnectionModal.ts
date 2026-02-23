@@ -3,7 +3,7 @@
  * Opened by clicking the remote indicator in the status bar.
  */
 
-import { Modal } from 'obsidian';
+import { Modal, Notice } from 'obsidian';
 import type { App } from 'obsidian';
 
 import {
@@ -117,6 +117,10 @@ export class RemoteConnectionModal extends Modal {
     // Status area
     const statusEl = contentEl.createDiv({ cls: 'claudian-remote-status' });
 
+    // Tunnel command area (hidden initially)
+    const tunnelEl = contentEl.createDiv({ cls: 'claudian-remote-tunnel' });
+    tunnelEl.style.display = 'none';
+
     // Buttons
     const btnRow = contentEl.createDiv({ cls: 'claudian-remote-buttons' });
 
@@ -143,6 +147,8 @@ export class RemoteConnectionModal extends Modal {
       statusEl.setText('');
       statusEl.removeClass('error');
       statusEl.removeClass('success');
+      tunnelEl.style.display = 'none';
+      tunnelEl.empty();
 
       const testSettings: RemoteSettings = {
         ...settings,
@@ -155,6 +161,12 @@ export class RemoteConnectionModal extends Modal {
       if (!sshResult.ok) {
         statusEl.setText(sshResult.message);
         statusEl.addClass('error');
+
+        // Show tunnel setup command if 2FA is the issue
+        if (sshResult.needsTunnel && sshResult.tunnelCommand) {
+          this.renderTunnelInstructions(tunnelEl, sshResult.tunnelCommand);
+        }
+
         connectBtn.setText('Test & Connect');
         connectBtn.removeAttribute('disabled');
         this.isConnecting = false;
@@ -181,6 +193,33 @@ export class RemoteConnectionModal extends Modal {
       this.isConnecting = false;
       setTimeout(() => this.close(), 800);
     });
+  }
+
+  /** Render tunnel setup instructions with a copyable command. */
+  private renderTunnelInstructions(container: HTMLElement, command: string): void {
+    container.empty();
+    container.style.display = 'block';
+
+    container.createDiv({ cls: 'claudian-remote-tunnel-label' })
+      .setText('Run this in your terminal to establish the SSH tunnel:');
+
+    const codeWrapper = container.createDiv({ cls: 'claudian-remote-tunnel-code' });
+    const codeEl = codeWrapper.createEl('code');
+    codeEl.setText(command);
+
+    const copyBtn = codeWrapper.createEl('button', {
+      text: 'Copy',
+      cls: 'claudian-remote-tunnel-copy',
+    });
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(command);
+      copyBtn.setText('Copied!');
+      new Notice('Tunnel command copied to clipboard');
+      setTimeout(() => copyBtn.setText('Copy'), 2000);
+    });
+
+    container.createDiv({ cls: 'claudian-remote-tunnel-hint' })
+      .setText('After the tunnel is established, click "Test & Connect" again.');
   }
 
   onClose(): void {
