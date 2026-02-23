@@ -51,7 +51,7 @@
 
 .claudian-message-user {
   position: relative;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(217, 119, 87, 0.12) !important;
   align-self: flex-end;
   border-end-end-radius: 4px;
 }

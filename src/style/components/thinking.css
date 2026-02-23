@@ -1,6 +1,7 @@
 .claudian-thinking {
   color: var(--claudian-brand);
   font-style: italic;
+  font-size: 13px !important;
   padding: 4px 0;
   text-align: start;
   animation: thinking-pulse 1.5s ease-in-out infinite;
