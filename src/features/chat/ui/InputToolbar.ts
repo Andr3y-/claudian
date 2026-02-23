@@ -894,7 +894,7 @@ export class RemoteIndicator {
   private onClickCallback: (() => void) | null = null;
 
   /** Increment this on every build to verify the running version. */
-  static readonly BUILD_VERSION = 2;
+  static readonly BUILD_VERSION = 3;
 
   constructor(parentEl: HTMLElement) {
     this.container = parentEl.createDiv({ cls: 'claudian-remote-indicator' });

@@ -188,18 +188,20 @@ export class QueryOptionsBuilder {
   /** Builds SDK options for the persistent query. */
   static buildPersistentQueryOptions(ctx: PersistentQueryContext): Options {
     const permissionMode = ctx.settings.permissionMode;
+    const remoteSettings = QueryOptionsBuilder.extractRemoteSettings(ctx.settings);
+    const effectiveCwd = QueryOptionsBuilder.getEffectiveCwd(ctx.vaultPath, remoteSettings);
 
     const resolved = resolveModelWithBetas(ctx.settings.model, ctx.settings.show1MModel);
     const systemPrompt = buildSystemPrompt({
       mediaFolder: ctx.settings.mediaFolder,
       customPrompt: ctx.settings.systemPrompt,
       allowedExportPaths: ctx.settings.allowedExportPaths,
-      vaultPath: ctx.vaultPath,
+      vaultPath: effectiveCwd,
       userName: ctx.settings.userName,
     });
 
     const options: Options = {
-      cwd: ctx.vaultPath,
+      cwd: effectiveCwd,
       systemPrompt,
       model: resolved.model,
       abortController: ctx.abortController,
@@ -249,7 +251,7 @@ export class QueryOptionsBuilder {
 
     options.spawnClaudeCodeProcess = createCustomSpawnFunction(
       ctx.enhancedPath,
-      QueryOptionsBuilder.extractRemoteSettings(ctx.settings)
+      remoteSettings
     );
 
     return options;
@@ -258,6 +260,8 @@ export class QueryOptionsBuilder {
   /** Builds SDK options for a cold-start query. */
   static buildColdStartQueryOptions(ctx: ColdStartQueryContext): Options {
     const permissionMode = ctx.settings.permissionMode;
+    const remoteSettings = QueryOptionsBuilder.extractRemoteSettings(ctx.settings);
+    const effectiveCwd = QueryOptionsBuilder.getEffectiveCwd(ctx.vaultPath, remoteSettings);
 
     const selectedModel = ctx.modelOverride ?? ctx.settings.model;
     const resolved = resolveModelWithBetas(selectedModel, ctx.settings.show1MModel);
@@ -265,12 +269,12 @@ export class QueryOptionsBuilder {
       mediaFolder: ctx.settings.mediaFolder,
       customPrompt: ctx.settings.systemPrompt,
       allowedExportPaths: ctx.settings.allowedExportPaths,
-      vaultPath: ctx.vaultPath,
+      vaultPath: effectiveCwd,
       userName: ctx.settings.userName,
     });
 
     const options: Options = {
-      cwd: ctx.vaultPath,
+      cwd: effectiveCwd,
       systemPrompt,
       model: resolved.model,
       abortController: ctx.abortController,
@@ -327,7 +331,7 @@ export class QueryOptionsBuilder {
 
     options.spawnClaudeCodeProcess = createCustomSpawnFunction(
       ctx.enhancedPath,
-      QueryOptionsBuilder.extractRemoteSettings(ctx.settings)
+      remoteSettings
     );
 
     return options;
@@ -389,6 +393,18 @@ export class QueryOptionsBuilder {
       remoteSshArgs: settings.remoteSshArgs,
       remoteDiscoveryCommand: settings.remoteDiscoveryCommand,
     };
+  }
+
+  /**
+   * When remote mode is active, the effective CWD is the remote working directory,
+   * not the local vault path. This ensures the system prompt and SDK options
+   * reference paths that exist on the remote host.
+   */
+  private static getEffectiveCwd(localVaultPath: string, remote: RemoteSettings): string {
+    if (remote.remoteEnabled && remote.remoteHost) {
+      return remote.remoteCwd || '~/gdrive';
+    }
+    return localVaultPath;
   }
 
 }
