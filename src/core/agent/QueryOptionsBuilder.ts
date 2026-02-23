@@ -19,8 +19,8 @@ import type { McpServerManager } from '../mcp';
 import type { PluginManager } from '../plugins';
 import { buildSystemPrompt, type SystemPromptSettings } from '../prompts/mainAgent';
 import type { ClaudianSettings, PermissionMode } from '../types';
-import type { RemoteSettings } from '../types/settings';
 import { resolveModelWithBetas, THINKING_BUDGETS } from '../types';
+import type { RemoteSettings } from '../types/settings';
 import { createCustomSpawnFunction } from './customSpawn';
 import {
   computeSystemPromptKey,

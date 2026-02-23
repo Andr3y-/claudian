@@ -3,7 +3,7 @@ import { ItemView, Notice, setIcon } from 'obsidian';
 
 import { VIEW_TYPE_CLAUDIAN } from '../../core/types';
 import type ClaudianPlugin from '../../main';
-import { SSH_BUILD_VERSION, LOGO_SVG } from './constants';
+import { LOGO_SVG,SSH_BUILD_VERSION } from './constants';
 import { TabBar, TabManager, updatePlanModeUI } from './tabs';
 import type { TabData, TabId } from './tabs/types';
 

@@ -3,9 +3,10 @@
  */
 
 import { exec } from 'child_process';
-import { buildSshArgs } from './sshArgs';
-import type { RemoteSettings } from '../types/settings';
+
 import { getEnhancedPath } from '../../utils/env';
+import type { RemoteSettings } from '../types/settings';
+import { buildSshArgs } from './sshArgs';
 
 /**
  * Build an env object with enhanced PATH for exec calls.

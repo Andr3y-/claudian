@@ -3,8 +3,8 @@
  * Surfaces user-friendly messages via Obsidian Notices.
  */
 
-import { Notice } from 'obsidian';
 import type { ChildProcess } from 'child_process';
+import { Notice } from 'obsidian';
 
 interface SshErrorPattern {
   pattern: RegExp;
