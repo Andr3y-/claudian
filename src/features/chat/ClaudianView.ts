@@ -84,6 +84,12 @@ export class ClaudianView extends ItemView {
     activeTab?.ui.modelSelector?.renderOptions();
   }
 
+  /** Refreshes the thinking budget selector display (used after model cycling). */
+  refreshThinkingBudgetSelector(): void {
+    const activeTab = this.tabManager?.getActiveTab();
+    activeTab?.ui.thinkingBudgetSelector?.updateDisplay();
+  }
+
   /** Updates hidden slash commands on all tabs (used after settings change). */
   updateHiddenSlashCommands(): void {
     const hiddenCommands = new Set(

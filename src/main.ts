@@ -24,10 +24,12 @@ import type {
 import {
   DEFAULT_CLAUDE_MODELS,
   DEFAULT_SETTINGS,
+  DEFAULT_THINKING_BUDGET,
   getCliPlatformKey,
   getHostnameKey,
   VIEW_TYPE_CLAUDIAN,
 } from './core/types';
+import type { ClaudeModel, ThinkingBudget } from './core/types';
 import { ClaudianView } from './features/chat/ClaudianView';
 import { type InlineEditContext, InlineEditModal } from './features/inline-edit/ui/InlineEditModal';
 import { ClaudianSettingTab } from './features/settings/ClaudianSettings';
@@ -186,6 +188,18 @@ export default class ClaudianPlugin extends Plugin {
         }
         return true;
       },
+    });
+
+    this.addCommand({
+      id: 'cycle-model-up',
+      name: 'Cycle model up (more capable)',
+      callback: () => this.cycleModel('up'),
+    });
+
+    this.addCommand({
+      id: 'cycle-model-down',
+      name: 'Cycle model down (faster)',
+      callback: () => this.cycleModel('down'),
     });
 
     this.addSettingTab(new ClaudianSettingTab(this.app, this));
@@ -1051,6 +1065,30 @@ export default class ClaudianPlugin extends Plugin {
       titleGenerationStatus: c.titleGenerationStatus,
       isNative: c.isNative,
     }));
+  }
+
+  /** Cycles the active model up (more capable) or down (faster). */
+  private async cycleModel(direction: 'up' | 'down'): Promise<void> {
+    const models = DEFAULT_CLAUDE_MODELS;
+    const currentIndex = models.findIndex(m => m.value === this.settings.model);
+    if (currentIndex === -1) return;
+
+    const newIndex = direction === 'up'
+      ? (currentIndex + 1) % models.length
+      : (currentIndex - 1 + models.length) % models.length;
+
+    const newModel = models[newIndex];
+    this.settings.model = newModel.value as ClaudeModel;
+    this.settings.thinkingBudget = (DEFAULT_THINKING_BUDGET[newModel.value] ?? 'off') as ThinkingBudget;
+
+    await this.saveSettings();
+
+    // Refresh UI selectors
+    const view = this.getView();
+    view?.refreshModelSelector();
+    view?.refreshThinkingBudgetSelector();
+
+    new Notice(`Model: ${newModel.label}`);
   }
 
   /** Returns the active Claudian view from workspace, if open. */
