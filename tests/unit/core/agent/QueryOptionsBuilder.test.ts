@@ -83,6 +83,8 @@ function createMockPersistentQueryConfig(
     claudeCliPath: '/mock/claude',
     show1MModel: false,
     enableChrome: false,
+    remoteEnabled: false,
+    remoteHost: '',
     ...overrides,
   };
 }

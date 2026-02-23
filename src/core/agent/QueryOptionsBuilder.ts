@@ -19,6 +19,7 @@ import type { McpServerManager } from '../mcp';
 import type { PluginManager } from '../plugins';
 import { buildSystemPrompt, type SystemPromptSettings } from '../prompts/mainAgent';
 import type { ClaudianSettings, PermissionMode } from '../types';
+import type { RemoteSettings } from '../types/settings';
 import { resolveModelWithBetas, THINKING_BUDGETS } from '../types';
 import { createCustomSpawnFunction } from './customSpawn';
 import {
@@ -134,6 +135,10 @@ export class QueryOptionsBuilder {
       return true;
     }
 
+    // Remote mode changes require restart (different spawn function)
+    if (currentConfig.remoteHost !== newConfig.remoteHost) return true;
+    if (currentConfig.remoteEnabled !== newConfig.remoteEnabled) return true;
+
     return false;
   }
 
@@ -175,6 +180,8 @@ export class QueryOptionsBuilder {
       claudeCliPath: ctx.cliPath,
       show1MModel: ctx.settings.show1MModel,
       enableChrome: ctx.settings.enableChrome,
+      remoteEnabled: ctx.settings.remoteEnabled,
+      remoteHost: ctx.settings.remoteHost,
     };
   }
 
@@ -240,7 +247,10 @@ export class QueryOptionsBuilder {
       options.additionalDirectories = ctx.externalContextPaths;
     }
 
-    options.spawnClaudeCodeProcess = createCustomSpawnFunction(ctx.enhancedPath);
+    options.spawnClaudeCodeProcess = createCustomSpawnFunction(
+      ctx.enhancedPath,
+      QueryOptionsBuilder.extractRemoteSettings(ctx.settings)
+    );
 
     return options;
   }
@@ -315,7 +325,10 @@ export class QueryOptionsBuilder {
       options.additionalDirectories = ctx.externalContextPaths;
     }
 
-    options.spawnClaudeCodeProcess = createCustomSpawnFunction(ctx.enhancedPath);
+    options.spawnClaudeCodeProcess = createCustomSpawnFunction(
+      ctx.enhancedPath,
+      QueryOptionsBuilder.extractRemoteSettings(ctx.settings)
+    );
 
     return options;
   }
@@ -364,6 +377,18 @@ export class QueryOptionsBuilder {
     const aKey = [...(a || [])].sort().join('|');
     const bKey = [...(b || [])].sort().join('|');
     return aKey !== bKey;
+  }
+
+  private static extractRemoteSettings(settings: ClaudianSettings): RemoteSettings {
+    return {
+      remoteEnabled: settings.remoteEnabled,
+      remoteHost: settings.remoteHost,
+      remoteUser: settings.remoteUser,
+      remoteCwd: settings.remoteCwd,
+      remoteClaudePath: settings.remoteClaudePath,
+      remoteSshArgs: settings.remoteSshArgs,
+      remoteDiscoveryCommand: settings.remoteDiscoveryCommand,
+    };
   }
 
 }
