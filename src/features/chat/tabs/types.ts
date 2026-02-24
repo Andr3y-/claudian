@@ -178,6 +178,12 @@ export interface TabData {
   /** Conversation ID bound to this tab (null for new/empty tabs). */
   conversationId: string | null;
 
+  /** Whether this tab runs locally or on a remote OD. Immutable after creation. */
+  connectionType: 'local' | 'remote';
+
+  /** Remote host for remote tabs (e.g., "108018.od"). Empty for local tabs. */
+  remoteHost: string;
+
   /** Per-tab ClaudianService instance for independent streaming. */
   service: ClaudianService | null;
 
@@ -209,6 +215,8 @@ export interface TabData {
 export interface PersistedTabState {
   tabId: TabId;
   conversationId: string | null;
+  connectionType?: 'local' | 'remote';
+  remoteHost?: string;
 }
 
 /**

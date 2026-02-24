@@ -1,17 +1,11 @@
-/* Remote execution indicator in the input toolbar */
+/* Remote execution indicator in the input toolbar (read-only per-tab) */
 .claudian-remote-indicator {
   display: flex;
   align-items: center;
   gap: 4px;
-  cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 11px;
-  transition: background-color 0.15s, color 0.15s;
-}
-
-.claudian-remote-indicator:hover {
-  background-color: var(--background-modifier-hover);
 }
 
 .claudian-remote-indicator-icon {

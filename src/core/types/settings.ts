@@ -373,7 +373,7 @@ export const DEFAULT_SETTINGS: ClaudianSettings = {
 
   // UI preferences
   maxTabs: 3,  // Default to 3 tabs (safe resource usage)
-  tabBarPosition: 'input',  // Default to input mode (current behavior)
+  tabBarPosition: 'header',  // Default to header mode (tabs next to title)
   enableAutoScroll: true,  // Default to auto-scroll enabled
   openInMainTab: false,  // Default to sidebar (current behavior)
 

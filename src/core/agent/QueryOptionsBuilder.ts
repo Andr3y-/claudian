@@ -48,6 +48,10 @@ export interface QueryOptionsContext {
   mcpManager: McpServerManager;
   /** Plugin manager for Claude Code plugins. */
   pluginManager: PluginManager;
+  /** Per-tab connection type override (takes precedence over settings.remoteEnabled). */
+  connectionType?: 'local' | 'remote';
+  /** Per-tab remote host override (takes precedence over settings.remoteHost). */
+  connectionRemoteHost?: string;
 }
 
 /**
@@ -180,15 +184,15 @@ export class QueryOptionsBuilder {
       claudeCliPath: ctx.cliPath,
       show1MModel: ctx.settings.show1MModel,
       enableChrome: ctx.settings.enableChrome,
-      remoteEnabled: ctx.settings.remoteEnabled,
-      remoteHost: ctx.settings.remoteHost,
+      remoteEnabled: ctx.connectionType ? ctx.connectionType === 'remote' : ctx.settings.remoteEnabled,
+      remoteHost: ctx.connectionRemoteHost ?? ctx.settings.remoteHost,
     };
   }
 
   /** Builds SDK options for the persistent query. */
   static buildPersistentQueryOptions(ctx: PersistentQueryContext): Options {
     const permissionMode = ctx.settings.permissionMode;
-    const remoteSettings = QueryOptionsBuilder.extractRemoteSettings(ctx.settings);
+    const remoteSettings = QueryOptionsBuilder.extractRemoteSettings(ctx.settings, ctx);
     const effectiveCwd = QueryOptionsBuilder.getEffectiveCwd(ctx.vaultPath, remoteSettings);
 
     const resolved = resolveModelWithBetas(ctx.settings.model, ctx.settings.show1MModel);
@@ -260,7 +264,7 @@ export class QueryOptionsBuilder {
   /** Builds SDK options for a cold-start query. */
   static buildColdStartQueryOptions(ctx: ColdStartQueryContext): Options {
     const permissionMode = ctx.settings.permissionMode;
-    const remoteSettings = QueryOptionsBuilder.extractRemoteSettings(ctx.settings);
+    const remoteSettings = QueryOptionsBuilder.extractRemoteSettings(ctx.settings, ctx);
     const effectiveCwd = QueryOptionsBuilder.getEffectiveCwd(ctx.vaultPath, remoteSettings);
 
     const selectedModel = ctx.modelOverride ?? ctx.settings.model;
@@ -383,10 +387,13 @@ export class QueryOptionsBuilder {
     return aKey !== bKey;
   }
 
-  private static extractRemoteSettings(settings: ClaudianSettings): RemoteSettings {
+  private static extractRemoteSettings(
+    settings: ClaudianSettings,
+    ctx?: Pick<QueryOptionsContext, 'connectionType' | 'connectionRemoteHost'>
+  ): RemoteSettings {
     return {
-      remoteEnabled: settings.remoteEnabled,
-      remoteHost: settings.remoteHost,
+      remoteEnabled: ctx?.connectionType ? ctx.connectionType === 'remote' : settings.remoteEnabled,
+      remoteHost: ctx?.connectionRemoteHost ?? settings.remoteHost,
       remoteUser: settings.remoteUser,
       remoteCwd: settings.remoteCwd,
       remoteClaudePath: settings.remoteClaudePath,

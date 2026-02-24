@@ -891,7 +891,6 @@ export class ContextUsageMeter {
 export class RemoteIndicator {
   private container: HTMLElement;
   private labelEl: HTMLElement | null = null;
-  private onClickCallback: (() => void) | null = null;
 
   constructor(parentEl: HTMLElement) {
     this.container = parentEl.createDiv({ cls: 'claudian-remote-indicator' });
@@ -907,18 +906,8 @@ export class RemoteIndicator {
     setIcon(iconEl, 'wifi');
 
     this.labelEl = this.container.createSpan({ cls: 'claudian-remote-indicator-label' });
-
-    this.container.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.onClickCallback?.();
-    });
-
-    this.container.setAttribute('title', 'Click to manage remote connection');
   }
 
-  setOnClick(callback: () => void): void {
-    this.onClickCallback = callback;
-  }
 
   update(enabled: boolean, host: string): void {
     if (!enabled) {
@@ -932,12 +921,12 @@ export class RemoteIndicator {
       this.container.removeClass('disconnected');
       this.container.addClass('connected');
       this.labelEl?.setText(host);
-      this.container.setAttribute('title', `Remote: ${host} — click to change`);
+      this.container.setAttribute('title', `Connected to remote: ${host}`);
     } else {
       this.container.removeClass('connected');
       this.container.addClass('disconnected');
       this.labelEl?.setText('Remote: --');
-      this.container.setAttribute('title', 'Click to connect to remote host');
+      this.container.setAttribute('title', 'Remote tab (not connected)');
     }
   }
 }

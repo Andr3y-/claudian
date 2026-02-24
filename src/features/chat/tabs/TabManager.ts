@@ -80,9 +80,16 @@ export class TabManager implements TabManagerInterface {
    * Creates a new tab.
    * @param conversationId Optional conversation to load into the tab.
    * @param tabId Optional tab ID (for restoration).
+   * @param connectionType Whether this tab runs locally or on a remote OD.
+   * @param remoteHost Remote host for remote tabs.
    * @returns The created tab, or null if max tabs reached.
    */
-  async createTab(conversationId?: string | null, tabId?: TabId): Promise<TabData | null> {
+  async createTab(
+    conversationId?: string | null,
+    tabId?: TabId,
+    connectionType?: 'local' | 'remote',
+    remoteHost?: string
+  ): Promise<TabData | null> {
     const maxTabs = this.getMaxTabs();
     if (this.tabs.size >= maxTabs) {
       return null;
@@ -98,6 +105,8 @@ export class TabManager implements TabManagerInterface {
       containerEl: this.containerEl,
       conversation: conversation ?? undefined,
       tabId,
+      connectionType,
+      remoteHost,
       onStreamingChanged: (isStreaming) => {
         this.callbacks.onTabStreamingChanged?.(tab.id, isStreaming);
       },
@@ -414,9 +423,16 @@ export class TabManager implements TabManagerInterface {
       return null;
     }
 
+    // Inherit connection type from the source (active) tab
+    const sourceTab = this.getActiveTab();
     const conversationId = await this.createForkConversation(context);
     try {
-      return await this.createTab(conversationId);
+      return await this.createTab(
+        conversationId,
+        undefined,
+        sourceTab?.connectionType,
+        sourceTab?.remoteHost
+      );
     } catch (error) {
       await this.plugin.deleteConversation(conversationId).catch(() => {});
       throw error;
@@ -489,6 +505,8 @@ export class TabManager implements TabManagerInterface {
       openTabs.push({
         tabId: tab.id,
         conversationId: tab.conversationId,
+        connectionType: tab.connectionType,
+        remoteHost: tab.remoteHost,
       });
     }
 
@@ -503,7 +521,12 @@ export class TabManager implements TabManagerInterface {
     // Create tabs from persisted state with error handling
     for (const tabState of state.openTabs) {
       try {
-        await this.createTab(tabState.conversationId, tabState.tabId);
+        await this.createTab(
+          tabState.conversationId,
+          tabState.tabId,
+          tabState.connectionType,
+          tabState.remoteHost
+        );
       } catch {
         // Continue restoring other tabs
       }

@@ -164,9 +164,21 @@ export class ClaudianService {
   private crashRecoveryAttempted = false;
   private coldStartInProgress = false;  // Prevent consumer error restarts during cold-start
 
-  constructor(plugin: ClaudianPlugin, mcpManager: McpServerManager) {
+  /** Per-tab connection type (local or remote). Immutable after creation. */
+  private connectionType: 'local' | 'remote';
+  /** Per-tab remote host (empty for local tabs). Immutable after creation. */
+  private connectionRemoteHost: string;
+
+  constructor(
+    plugin: ClaudianPlugin,
+    mcpManager: McpServerManager,
+    connectionType: 'local' | 'remote' = 'local',
+    connectionRemoteHost = ''
+  ) {
     this.plugin = plugin;
     this.mcpManager = mcpManager;
+    this.connectionType = connectionType;
+    this.connectionRemoteHost = connectionRemoteHost;
   }
 
   onReadyStateChange(listener: (ready: boolean) => void): () => void {
@@ -457,6 +469,8 @@ export class ClaudianService {
       enhancedPath,
       mcpManager: this.mcpManager,
       pluginManager: this.plugin.pluginManager,
+      connectionType: this.connectionType,
+      connectionRemoteHost: this.connectionRemoteHost,
     };
   }
 
@@ -549,6 +563,23 @@ export class ClaudianService {
         // This prevents race conditions where the OLD consumer's error handler
         // interferes with the NEW handler after a restart (e.g., from applyDynamicUpdates).
         if (this.persistentQuery !== queryForThisConsumer && this.persistentQuery !== null) {
+          return;
+        }
+
+        // Early session-expiration recovery: detect stale sessions before
+        // general crash recovery so local tabs don't fall through to cold-start
+        // with global remote settings.
+        if (!this.shuttingDown && isSessionExpiredError(error)) {
+          this.sessionManager.invalidateSession();
+          this.crashRecoveryAttempted = false;
+          try {
+            await this.ensureReady({ force: true });
+          } catch { /* fresh start failed — next query will retry */ }
+          const handler = this.responseHandlers[this.responseHandlers.length - 1];
+          if (handler) {
+            handler.onError(new Error('Session expired — conversation restarted'));
+          }
+          new Notice('Session expired — conversation restarted');
           return;
         }
 

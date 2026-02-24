@@ -1,0 +1,35 @@
+/* Connection Type Picker Modal */
+.claudian-connection-type-modal {
+  max-width: 360px;
+}
+
+.claudian-connection-type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.claudian-connection-type-option {
+  padding: 12px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.claudian-connection-type-option:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--interactive-accent);
+}
+
+.claudian-connection-type-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.claudian-connection-type-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}

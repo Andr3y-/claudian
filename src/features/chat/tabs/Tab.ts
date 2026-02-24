@@ -44,6 +44,8 @@ export interface TabCreateOptions {
   containerEl: HTMLElement;
   conversation?: Conversation;
   tabId?: TabId;
+  connectionType?: 'local' | 'remote';
+  remoteHost?: string;
   onStreamingChanged?: (isStreaming: boolean) => void;
   onTitleChanged?: (title: string) => void;
   onAttentionChanged?: (needsAttention: boolean) => void;
@@ -58,6 +60,8 @@ export function createTab(options: TabCreateOptions): TabData {
     containerEl,
     conversation,
     tabId,
+    connectionType,
+    remoteHost,
     onStreamingChanged,
     onAttentionChanged,
     onConversationIdChanged,
@@ -95,6 +99,8 @@ export function createTab(options: TabCreateOptions): TabData {
   const tab: TabData = {
     id,
     conversationId: conversation?.id ?? null,
+    connectionType: connectionType ?? 'local',
+    remoteHost: remoteHost ?? '',
     service: null,
     serviceInitialized: false,
     state,
@@ -246,8 +252,8 @@ export async function initializeTabService(
   let unsubscribeReadyState: (() => void) | null = null;
 
   try {
-    // Create per-tab ClaudianService
-    service = new ClaudianService(plugin, mcpManager);
+    // Create per-tab ClaudianService with connection type
+    service = new ClaudianService(plugin, mcpManager, tab.connectionType, tab.remoteHost);
     unsubscribeReadyState = service.onReadyStateChange((ready) => {
       tab.ui.modelSelector?.setReady(ready);
     });
@@ -498,38 +504,10 @@ function initializeInputToolbar(tab: TabData, plugin: ClaudianPlugin): void {
     await plugin.saveSettings();
   });
 
-  // Wire remote indicator
-  toolbarComponents.remoteIndicator.setOnClick(() => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { RemoteConnectionModal } = require('../../settings/ui/RemoteConnectionModal');
-    const modal = new RemoteConnectionModal(plugin.app, {
-      getRemoteSettings: () => ({
-        remoteEnabled: plugin.settings.remoteEnabled,
-        remoteHost: plugin.settings.remoteHost,
-        remoteUser: plugin.settings.remoteUser,
-        remoteCwd: plugin.settings.remoteCwd,
-        remoteClaudePath: plugin.settings.remoteClaudePath,
-        remoteSshArgs: plugin.settings.remoteSshArgs,
-        remoteDiscoveryCommand: plugin.settings.remoteDiscoveryCommand,
-      }),
-      onConnect: async (host: string) => {
-        plugin.settings.remoteHost = host;
-        await plugin.saveSettings();
-        toolbarComponents.remoteIndicator.update(plugin.settings.remoteEnabled, host);
-      },
-      onDisconnect: async () => {
-        plugin.settings.remoteHost = '';
-        await plugin.saveSettings();
-        toolbarComponents.remoteIndicator.update(plugin.settings.remoteEnabled, '');
-      },
-    });
-    modal.open();
-  });
-
-  // Set initial remote indicator state
+  // Wire remote indicator — shows per-tab connection state (read-only)
   toolbarComponents.remoteIndicator.update(
-    plugin.settings.remoteEnabled,
-    plugin.settings.remoteHost
+    tab.connectionType === 'remote',
+    tab.remoteHost
   );
 
   dom.inputWrapper.toggleClass('claudian-input-plan-mode', plugin.settings.permissionMode === 'plan');
@@ -1068,6 +1046,8 @@ export function activateTab(tab: TabData): void {
   tab.controllers.canvasSelectionController?.start();
   // Refresh navigation sidebar visibility (dimensions now available after display)
   tab.ui.navigationSidebar?.updateVisibility();
+  // Ensure focus stays within the view so keyboard shortcuts keep working
+  tab.dom.inputEl.focus();
 }
 
 /**

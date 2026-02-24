@@ -2,7 +2,11 @@ import type { EventRef, WorkspaceLeaf } from 'obsidian';
 import { ItemView, Notice, setIcon } from 'obsidian';
 
 import { VIEW_TYPE_CLAUDIAN } from '../../core/types';
+import type { RemoteSettings } from '../../core/types/settings';
 import type ClaudianPlugin from '../../main';
+import { confirm } from '../../shared/modals/ConfirmModal';
+import { chooseConnectionType } from '../../shared/modals/ConnectionTypePicker';
+import { chooseRemoteHost } from '../../shared/modals/RemoteHostPicker';
 import { LOGO_SVG,SSH_BUILD_VERSION } from './constants';
 import { TabBar, TabManager, updatePlanModeUI } from './tabs';
 import type { TabData, TabId } from './tabs/types';
@@ -356,21 +360,66 @@ export class ClaudianView extends ItemView {
   }
 
   private async handleTabClose(tabId: TabId): Promise<void> {
+    await this.confirmAndCloseTab(tabId);
+  }
+
+  private async confirmAndCloseTab(tabId: TabId): Promise<void> {
+    const tabs = this.tabManager?.getAllTabs();
+    // Don't close the last remaining tab
+    if (!tabs || tabs.length <= 1) return;
+
     const tab = this.tabManager?.getTab(tabId);
-    // If streaming, treat close like user interrupt (force close cancels the stream)
-    const force = tab?.state.isStreaming ?? false;
+    if (!tab) return;
+
+    // Skip confirmation for empty tabs (no messages)
+    const hasMessages = tab.state.messages.length > 0;
+    if (hasMessages) {
+      const confirmed = await confirm(
+        this.app,
+        'Close this tab? The conversation will remain in history.',
+        'Close'
+      );
+      if (!confirmed) return;
+    }
+
+    const force = tab.state.isStreaming;
     await this.tabManager?.closeTab(tabId, force);
     this.updateTabBarVisibility();
   }
 
   private async handleNewTab(): Promise<void> {
-    const tab = await this.tabManager?.createTab();
+    // Ask user to choose connection type
+    const connectionType = await chooseConnectionType(this.app);
+    if (!connectionType) return; // Cancelled
+
+    let remoteHost: string | undefined;
+    if (connectionType === 'remote') {
+      // Open remote connection modal to select host
+      const host = await chooseRemoteHost(this.app, () => this.getRemoteSettings());
+      if (!host) return; // Cancelled or disconnected
+      remoteHost = host;
+    }
+
+    const tab = await this.tabManager?.createTab(null, undefined, connectionType, remoteHost);
     if (!tab) {
       const maxTabs = this.plugin.settings.maxTabs ?? 3;
       new Notice(`Maximum ${maxTabs} tabs allowed`);
       return;
     }
     this.updateTabBarVisibility();
+  }
+
+  private getRemoteSettings(): RemoteSettings {
+    const s = this.plugin.settings;
+    return {
+      remoteEnabled: s.remoteEnabled,
+      remoteHost: s.remoteHost,
+      remoteUser: s.remoteUser,
+      remoteCwd: s.remoteCwd,
+      remoteClaudePath: s.remoteClaudePath,
+      remoteSshArgs: s.remoteSshArgs,
+      remoteDiscoveryCommand: s.remoteDiscoveryCommand,
+    };
   }
 
   private updateTabBar(): void {
@@ -505,6 +554,33 @@ export class ClaudianView extends ItemView {
         if (activeTab?.state.isStreaming) {
           e.preventDefault();
           activeTab.controllers.inputController?.cancelStreaming();
+        }
+      }
+    });
+
+    // Ctrl+1-5 to switch tabs, Ctrl+W to close active tab
+    this.registerDomEvent(this.containerEl, 'keydown', (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      const isCtrl = e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey;
+      if (!isCtrl) return;
+
+      // Ctrl+1-5: switch to tab by index
+      const digit = parseInt(e.key, 10);
+      if (digit >= 1 && digit <= 5) {
+        const tabs = this.tabManager?.getAllTabs();
+        if (tabs && digit <= tabs.length) {
+          e.preventDefault();
+          this.tabManager?.switchToTab(tabs[digit - 1].id);
+        }
+        return;
+      }
+
+      // Ctrl+W: close active tab (with confirmation)
+      if (e.key === 'w') {
+        e.preventDefault();
+        const activeTab = this.tabManager?.getActiveTab();
+        if (activeTab) {
+          this.confirmAndCloseTab(activeTab.id);
         }
       }
     });
