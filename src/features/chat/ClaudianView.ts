@@ -558,25 +558,28 @@ export class ClaudianView extends ItemView {
       }
     });
 
-    // Ctrl+1-5 to switch tabs, Ctrl+W to close active tab
+    // Option+1-5 to switch tabs, Option+W to close active tab
     this.registerDomEvent(this.containerEl, 'keydown', (e: KeyboardEvent) => {
       if (e.isComposing) return;
-      const isCtrl = e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey;
-      if (!isCtrl) return;
+      const isAlt = e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey;
+      if (!isAlt) return;
 
-      // Ctrl+1-5: switch to tab by index
-      const digit = parseInt(e.key, 10);
-      if (digit >= 1 && digit <= 5) {
-        const tabs = this.tabManager?.getAllTabs();
-        if (tabs && digit <= tabs.length) {
-          e.preventDefault();
-          this.tabManager?.switchToTab(tabs[digit - 1].id);
+      // Option+1-5: switch to tab by index (use e.code — Alt remaps e.key on macOS)
+      const digitMatch = e.code.match(/^Digit(\d)$/);
+      if (digitMatch) {
+        const digit = parseInt(digitMatch[1], 10);
+        if (digit >= 1 && digit <= 5) {
+          const tabs = this.tabManager?.getAllTabs();
+          if (tabs && digit <= tabs.length) {
+            e.preventDefault();
+            this.tabManager?.switchToTab(tabs[digit - 1].id);
+          }
         }
         return;
       }
 
-      // Ctrl+W: close active tab (with confirmation)
-      if (e.key === 'w') {
+      // Option+W: close active tab (with confirmation)
+      if (e.code === 'KeyW') {
         e.preventDefault();
         const activeTab = this.tabManager?.getActiveTab();
         if (activeTab) {

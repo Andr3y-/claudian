@@ -106,6 +106,10 @@ Obsidian (many):  ssh -o ControlMaster=auto -o ControlPath=/tmp/claudian-ssh-%C 
 
 ### Other Additions
 
+- **Per-tab connection type**: Each tab carries its own connection type (local or remote), chosen at creation time via a picker modal. Local tabs never touch the remote host, even on cold-start fallback. Remote tabs persist their host across reloads.
+- **Keyboard shortcuts**: `Option+1-5` switches tabs by index, `Option+W` closes the active tab (with confirmation if it has messages).
+- **Tab close confirmation**: Closing a tab with an active conversation prompts for confirmation.
+- **Session expiration recovery**: When a remote session expires, a Notice is shown and the conversation restarts cleanly instead of failing silently.
 - **Model cycling commands**: Command palette actions to cycle through models without opening settings (`src/core/commands/builtInCommands.ts`)
 - **Build version indicator**: `ssh-vN` label in the header for verifying which build is running (`src/features/chat/constants.ts`)
 - **CSS tweaks**: User message background color, thinking block font size, remote indicator and connection modal styles
