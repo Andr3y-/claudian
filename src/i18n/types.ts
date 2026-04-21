@@ -21,6 +21,7 @@ export type TranslationKey =
   | 'common.disabled'
   | 'common.platform'
   | 'common.refresh'
+  | 'common.close'
   | 'common.rewind'
 
   // Chat - Rewind
@@ -223,6 +224,9 @@ export type TranslationKey =
   | 'settings.enableAutoScroll.desc'
   | 'settings.openInMainTab.name'
   | 'settings.openInMainTab.desc'
+  | 'settings.confirmCloseTab.name'
+  | 'settings.confirmCloseTab.desc'
+  | 'settings.confirmCloseTab.prompt'
   | 'settings.cliPath.name'
   | 'settings.cliPath.desc'
   | 'settings.cliPath.descWindows'

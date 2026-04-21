@@ -3,6 +3,7 @@
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
+    "close": "Fermer",
     "edit": "Modifier",
     "add": "Ajouter",
     "remove": "Supprimer",
@@ -296,6 +297,11 @@
     "language": {
       "name": "Langue",
       "desc": "Changer la langue d'affichage de l'interface du plugin"
+    },
+    "confirmCloseTab": {
+      "name": "Confirmer avant de fermer les onglets",
+      "desc": "Demander confirmation avant de fermer un onglet avec une conversation active. La conversation reste dans l'historique.",
+      "prompt": "Fermer cet onglet ? La conversation restera dans l'historique."
     }
   }
 }

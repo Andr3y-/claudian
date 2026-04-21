@@ -3,6 +3,7 @@
     "save": "Guardar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
+    "close": "Cerrar",
     "edit": "Editar",
     "add": "Agregar",
     "remove": "Eliminar",
@@ -296,6 +297,11 @@
     "language": {
       "name": "Idioma",
       "desc": "Cambiar el idioma de visualización de la interfaz del plugin"
+    },
+    "confirmCloseTab": {
+      "name": "Confirmar antes de cerrar pestañas",
+      "desc": "Pedir confirmación al cerrar una pestaña con conversación activa. La conversación se conserva en el historial.",
+      "prompt": "¿Cerrar esta pestaña? La conversación seguirá en el historial."
     }
   }
 }

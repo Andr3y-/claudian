@@ -3,6 +3,7 @@
     "save": "Speichern",
     "cancel": "Abbrechen",
     "delete": "Löschen",
+    "close": "Schließen",
     "edit": "Bearbeiten",
     "add": "Hinzufügen",
     "remove": "Entfernen",
@@ -296,6 +297,11 @@
     "language": {
       "name": "Sprache",
       "desc": "Anzeigesprache der Plugin-Oberfläche ändern"
+    },
+    "confirmCloseTab": {
+      "name": "Vor dem Schließen von Tabs bestätigen",
+      "desc": "Vor dem Schließen eines Tabs mit aktivem Gespräch bestätigen. Das Gespräch bleibt im Verlauf erhalten.",
+      "prompt": "Tab schließen? Das Gespräch bleibt im Verlauf erhalten."
     }
   }
 }

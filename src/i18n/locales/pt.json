@@ -3,6 +3,7 @@
     "save": "Salvar",
     "cancel": "Cancelar",
     "delete": "Excluir",
+    "close": "Fechar",
     "edit": "Editar",
     "add": "Adicionar",
     "remove": "Remover",
@@ -296,6 +297,11 @@
     "language": {
       "name": "Idioma",
       "desc": "Alterar o idioma de exibição da interface do plugin"
+    },
+    "confirmCloseTab": {
+      "name": "Confirmar antes de fechar abas",
+      "desc": "Pedir confirmação ao fechar uma aba com conversa ativa. A conversa é preservada no histórico.",
+      "prompt": "Fechar esta aba? A conversa permanecerá no histórico."
     }
   }
 }

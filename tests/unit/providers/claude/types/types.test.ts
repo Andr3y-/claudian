@@ -95,6 +95,7 @@ describe('types.ts', () => {
         tabBarPosition: 'input',
         enableAutoScroll: true,
         openInMainTab: false,
+        confirmCloseTab: true,
         hiddenProviderCommands: {
           claude: [],
           codex: [],
@@ -145,6 +146,7 @@ describe('types.ts', () => {
         tabBarPosition: 'input',
         enableAutoScroll: true,
         openInMainTab: false,
+        confirmCloseTab: true,
         hiddenProviderCommands: {
           claude: [],
           codex: [],
@@ -196,6 +198,7 @@ describe('types.ts', () => {
         tabBarPosition: 'header',
         enableAutoScroll: false,
         openInMainTab: false,
+        confirmCloseTab: true,
         hiddenProviderCommands: {
           claude: [],
           codex: [],
