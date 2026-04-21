@@ -49,6 +49,7 @@ export const DEFAULT_CLAUDIAN_SETTINGS: ClaudianSettings = {
   tabBarPosition: 'input',
   enableAutoScroll: true,
   openInMainTab: false,
+  confirmCloseTab: true,
 
   hiddenProviderCommands: getDefaultHiddenProviderCommands(),
 };

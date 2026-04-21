@@ -6,6 +6,7 @@ import type { ChatRuntime } from '../../../core/runtime/ChatRuntime';
 import type { SlashCommand } from '../../../core/types';
 import { t } from '../../../i18n/i18n';
 import type ClaudianPlugin from '../../../main';
+import { confirm as confirmModal } from '../../../shared/modals/ConfirmModal';
 import { chooseForkTarget } from '../../../shared/modals/ForkTargetModal';
 import { getTabProviderId } from './providerResolution';
 import {
@@ -274,6 +275,30 @@ export class TabManager implements TabManagerInterface {
     // don't close it - it's already a blank draft container.
     if (this.tabs.size === 1 && !tab.conversationId && tab.state.messages.length === 0) {
       return false;
+    }
+
+    // Confirm before closing a tab with meaningful state unless the caller
+    // explicitly requests force-close. Skips the prompt when:
+    //   - the user has the setting disabled
+    //   - the tab has no conversation yet (pure draft)
+    //   - the tab has no rendered messages (freshly opened, nothing to lose)
+    // The conversation is preserved in history regardless of confirmation;
+    // this guard exists purely to avoid the "I pressed ⌘W with the wrong
+    // pane focused" class of accidental closes.
+    if (
+      !force
+      && this.plugin.settings.confirmCloseTab !== false
+      && tab.conversationId
+      && tab.state.messages.length > 0
+    ) {
+      const confirmed = await confirmModal(
+        this.plugin.app,
+        t('settings.confirmCloseTab.prompt'),
+        t('common.close'),
+      );
+      if (!confirmed) {
+        return false;
+      }
     }
 
     // Save conversation before closing

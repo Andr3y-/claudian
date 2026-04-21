@@ -132,6 +132,7 @@ export interface ClaudianSettings {
   tabBarPosition: TabBarPosition;
   enableAutoScroll: boolean;
   openInMainTab: boolean;
+  confirmCloseTab: boolean;
 
   // Provider command visibility
   hiddenProviderCommands: HiddenProviderCommands;

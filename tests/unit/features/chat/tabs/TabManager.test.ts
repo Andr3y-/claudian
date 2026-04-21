@@ -38,6 +38,12 @@ jest.mock('@/shared/modals/ForkTargetModal', () => ({
   chooseForkTarget: (...args: any[]) => mockChooseForkTarget(...args),
 }));
 
+const mockConfirmModal = jest.fn().mockResolvedValue(true);
+jest.mock('@/shared/modals/ConfirmModal', () => ({
+  confirm: (...args: any[]) => mockConfirmModal(...args),
+  confirmDelete: jest.fn().mockResolvedValue(true),
+}));
+
 const mockBuildForkProviderState = jest.fn(
   (sourceSessionId: string, resumeAt: string) => ({
     forkSource: { sessionId: sourceSessionId, resumeAt },
@@ -453,6 +459,104 @@ describe('TabManager - Tab Lifecycle', () => {
 
       // Should switch to tab-2 (previous tab)
       expect(manager.getActiveTabId()).toBe(tab2!.id);
+    });
+
+    describe('confirmCloseTab setting', () => {
+      beforeEach(() => {
+        mockConfirmModal.mockClear();
+        mockConfirmModal.mockResolvedValue(true);
+      });
+
+      function tabWithConversationAndMessages(id: string) {
+        return createMockTabData({
+          id,
+          conversationId: `conv-${id}`,
+          state: { messages: [{ id: 'm1', role: 'user', content: 'hi' }] },
+        });
+      }
+
+      it('prompts and closes when user confirms (default setting = on)', async () => {
+        mockCreateTab
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-a'))
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-b'));
+        const manager = createManager({
+          plugin: createMockPlugin({ settings: { confirmCloseTab: true } }),
+          callbacks,
+        });
+        await manager.createTab();
+        await manager.createTab();
+
+        const closed = await manager.closeTab('tab-a');
+        expect(mockConfirmModal).toHaveBeenCalledTimes(1);
+        expect(closed).toBe(true);
+      });
+
+      it('prompts and aborts when user cancels', async () => {
+        mockConfirmModal.mockResolvedValueOnce(false);
+        mockCreateTab
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-a'))
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-b'));
+        const manager = createManager({
+          plugin: createMockPlugin({ settings: { confirmCloseTab: true } }),
+          callbacks,
+        });
+        await manager.createTab();
+        await manager.createTab();
+
+        const closed = await manager.closeTab('tab-a');
+        expect(mockConfirmModal).toHaveBeenCalledTimes(1);
+        expect(closed).toBe(false);
+        expect(mockDestroyTab).not.toHaveBeenCalled();
+      });
+
+      it('skips the prompt when the setting is off', async () => {
+        mockCreateTab
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-a'))
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-b'));
+        const manager = createManager({
+          plugin: createMockPlugin({ settings: { confirmCloseTab: false } }),
+          callbacks,
+        });
+        await manager.createTab();
+        await manager.createTab();
+
+        const closed = await manager.closeTab('tab-a');
+        expect(mockConfirmModal).not.toHaveBeenCalled();
+        expect(closed).toBe(true);
+      });
+
+      it('skips the prompt for a draft tab with no conversation', async () => {
+        // Default createMockTabData gives conversationId=null + messages=[]
+        mockCreateTab
+          .mockReturnValueOnce(createMockTabData({ id: 'draft-a' }))
+          .mockReturnValueOnce(createMockTabData({ id: 'draft-b' }));
+        const manager = createManager({
+          plugin: createMockPlugin({ settings: { confirmCloseTab: true } }),
+          callbacks,
+        });
+        await manager.createTab();
+        await manager.createTab();
+
+        const closed = await manager.closeTab('draft-a');
+        expect(mockConfirmModal).not.toHaveBeenCalled();
+        expect(closed).toBe(true);
+      });
+
+      it('skips the prompt when force=true regardless of setting', async () => {
+        mockCreateTab
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-a'))
+          .mockReturnValueOnce(tabWithConversationAndMessages('tab-b'));
+        const manager = createManager({
+          plugin: createMockPlugin({ settings: { confirmCloseTab: true } }),
+          callbacks,
+        });
+        await manager.createTab();
+        await manager.createTab();
+
+        const closed = await manager.closeTab('tab-a', true);
+        expect(mockConfirmModal).not.toHaveBeenCalled();
+        expect(closed).toBe(true);
+      });
     });
   });
 });

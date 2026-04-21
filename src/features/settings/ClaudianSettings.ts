@@ -254,6 +254,18 @@ export class ClaudianSettingTab extends PluginSettingTab {
           })
       );
 
+    new Setting(container)
+      .setName(t('settings.confirmCloseTab.name'))
+      .setDesc(t('settings.confirmCloseTab.desc'))
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.confirmCloseTab ?? true)
+          .onChange(async (value) => {
+            this.plugin.settings.confirmCloseTab = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
     // --- Conversations ---
 
     new Setting(container).setName(t('settings.conversations')).setHeading();

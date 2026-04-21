@@ -3,6 +3,7 @@
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
+    "close": "Close",
     "edit": "Edit",
     "add": "Add",
     "remove": "Remove",
@@ -282,6 +283,11 @@
     "openInMainTab": {
       "name": "Open in main editor area",
       "desc": "Open chat panel as a main tab in the center editor area instead of the right sidebar"
+    },
+    "confirmCloseTab": {
+      "name": "Confirm before closing tabs",
+      "desc": "Ask for confirmation when closing a tab that has an active conversation. The conversation is preserved in history either way.",
+      "prompt": "Close this tab? The conversation will remain in history."
     },
     "cliPath": {
       "name": "Claude CLI path",
